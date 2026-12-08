@@ -1,0 +1,34 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test
+        run: dotnet test SkyChannelLogin.sln -c Release
+      - name: Publish Windows x64
+        shell: pwsh
+        run: |
+          dotnet publish src/SkyChannelLogin/SkyChannelLogin.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -o dist/win-x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item LICENSE, README.md -Destination dist/win-x64
+          Copy-Item LICENSES, docs -Destination dist/win-x64 -Recurse
+          $metadata = & ./dist/win-x64/sky-channel-login.exe version --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$metadata.ok -or !$metadata.brokerAvailable -or $metadata.protocolVersion -ne 1) { throw 'Invalid published package' }
+          $archive = 'sky-channel-login-win-x64.zip'
+          Compress-Archive -Path ./dist/win-x64/* -DestinationPath "./dist/$archive"
+          $hash = (Get-FileHash -LiteralPath "./dist/$archive" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content -LiteralPath ./dist/SHA256SUMS.txt -Encoding utf8NoBOM
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME ./dist/sky-channel-login-win-x64.zip ./dist/SHA256SUMS.txt --verify-tag --generate-notes

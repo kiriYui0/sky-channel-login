@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SkyChannelLogin\SkyChannelLogin.csproj" />
+    <ProjectReference Include="..\..\src\SkyChannelBroker\SkyChannelBroker.csproj" />
+  </ItemGroup>
+  <Target Name="RunConsoleTests" AfterTargets="VSTest" DependsOnTargets="Build">
+    <Exec Command="&quot;$(TargetDir)SkyChannelLogin.Tests.exe&quot;" />
+  </Target>
+</Project>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+    <AssemblyName>sky-channel-login</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77" PrivateAssets="all" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <ProjectReference Include="..\SkyChannelBroker\SkyChannelBroker.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <InternalsVisibleTo Include="SkyChannelLogin.Tests" />
+  </ItemGroup>
+  <Target Name="CopyBrokerOnBuild" AfterTargets="Build">
+    <ItemGroup>
+      <BrokerFiles Include="..\SkyChannelBroker\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\sky-channel-broker.*" Exclude="**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BrokerFiles)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="PublishBroker" AfterTargets="Publish">
+    <MSBuild Projects="..\SkyChannelBroker\SkyChannelBroker.csproj" Targets="Publish"
+      Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);PublishDir=$(MSBuildProjectDirectory)\obj\broker-publish\$(Configuration)\;PublishSingleFile=true;SelfContained=$(SelfContained);DebugType=none" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\obj\broker-publish\$(Configuration)\sky-channel-broker.exe" DestinationFolder="$(PublishDir)" />
+  </Target>
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(FileName)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>
