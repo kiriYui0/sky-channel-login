@@ -82,7 +82,7 @@ internal static class Program
                 Emit(json, new { ok = true, imported }, $"已导入 {imported} 个账号。");
                 return 0;
             case "login qr":
-                if (json && Console.IsInputRedirected) _ = WatchForCancelAsync(cancel);
+                if (json && Console.IsInputRedirected) _ = Task.Run(() => WatchForCancel(cancel));
                 return await RunQrAsync(engine, ChannelNames.Parse(args.Required("--channel")), json, ct);
             case "login uc":
                 return await RunUcAsync(engine, json, ct);
@@ -130,14 +130,22 @@ internal static class Program
         }
     }
 
-    private static async Task WatchForCancelAsync(CancellationTokenSource cancel)
+    private static void WatchForCancel(CancellationTokenSource cancel)
     {
         try
         {
-            var line = await Console.In.ReadLineAsync(cancel.Token);
-            if (line == null) return;
-            using var doc = JsonDocument.Parse(line);
-            if (doc.RootElement.Text("cmd") == "cancel") cancel.Cancel();
+            while (!cancel.IsCancellationRequested)
+            {
+                var line = Console.In.ReadLine();
+                if (line == null) return;
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                using var doc = JsonDocument.Parse(line);
+                if (doc.RootElement.Text("cmd") == "cancel")
+                {
+                    cancel.Cancel();
+                    return;
+                }
+            }
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or JsonException or ObjectDisposedException) { }
     }

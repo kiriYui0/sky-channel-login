@@ -503,7 +503,7 @@ var tests = new (string Name, Action Body)[]
         Assert.Equal(0, version.ExitCode);
         using var metadata = JsonDocument.Parse(version.Lines.Single());
         Assert.Equal(1, metadata.RootElement.Number("protocolVersion"));
-        Assert.Equal("1.0.0", metadata.RootElement.Text("version"));
+        Assert.Equal("1.0.1", metadata.RootElement.Text("version"));
         Assert.Equal("GPL-3.0-or-later", metadata.RootElement.Text("license"));
         Assert.Equal(JsonValueKind.True, metadata.RootElement.Field("brokerAvailable").ValueKind);
         Assert.SequenceEqual(new[] { "huawei", "myapp-wechat", "myapp-qq", "bilibili", "m4399", "vivo", "uc", "honor" },
